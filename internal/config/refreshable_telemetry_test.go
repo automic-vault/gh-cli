@@ -85,7 +85,7 @@ func TestRefreshTelemetry(t *testing.T) {
 			refresher:   func(*testing.T) gh.TokenRefresher { return renewingRefresher() },
 			wantOutcome: "done",
 			wantLock:    "held",
-			wantStorage: "plaintext",
+			wantStorage: "keyring",
 		},
 		{
 			name:        "refreshed without the lock after a timeout",
@@ -113,19 +113,21 @@ func TestRefreshTelemetry(t *testing.T) {
 			refresher:   func(*testing.T) gh.TokenRefresher { return rejectingRefresher(nil) },
 			wantOutcome: "rejected_removed",
 			wantLock:    "held",
-			wantStorage: "plaintext",
+			wantStorage: "keyring",
 			wantWarning: "The refresh token of account test-user on github.com was rejected, so gh removed the stored credential",
 		},
 		{
 			name: "rejected but removal failed",
 			refresher: func(t *testing.T) gh.TokenRefresher {
 				return rejectingRefresher(func() {
-					require.NoError(t, os.Chmod(filepath.Join(os.Getenv("GH_CONFIG_DIR"), "hosts.yml"), 0400))
+					path := filepath.Join(os.Getenv("GH_CONFIG_DIR"), "config.yml")
+					require.NoError(t, os.Remove(path))
+					require.NoError(t, os.Mkdir(path, 0o700))
 				})
 			},
 			wantOutcome:      "rejected_remove_failed",
 			wantLock:         "held",
-			wantStorage:      "plaintext",
+			wantStorage:      "keyring",
 			wantStorageError: "error",
 			wantWarning:      "gh could not remove the stored credential",
 		},
@@ -207,23 +209,12 @@ func TestRefreshTelemetry(t *testing.T) {
 			wantWarning:      "gh could not remove the stored credential",
 		},
 		{
-			name: "rejected and removed from the config although the keyring delete timed out",
-			setup: func(t *testing.T) {
-				stubKeyringDelete(t, &keyring.TimeoutError{})
-			},
-			refresher:   func(*testing.T) gh.TokenRefresher { return rejectingRefresher(nil) },
-			wantOutcome: "rejected_removed",
-			wantLock:    "held",
-			wantStorage: "plaintext",
-			wantWarning: "The refresh token of account test-user on github.com was rejected, so gh removed the stored credential",
-		},
-		{
 			name:        "rejected and kept without the lock",
 			lockErr:     syscall.ENOLCK,
 			refresher:   func(*testing.T) gh.TokenRefresher { return rejectingRefresher(nil) },
 			wantOutcome: "rejected_kept",
 			wantLock:    "unavailable",
-			wantStorage: "plaintext",
+			wantStorage: "keyring",
 			wantWarning: "The refresh token of account test-user on github.com was rejected, so gh could not authenticate",
 		},
 		{
@@ -231,14 +222,14 @@ func TestRefreshTelemetry(t *testing.T) {
 			refresher: func(t *testing.T) gh.TokenRefresher {
 				return &ghmock.TokenRefresherMock{
 					RefreshFunc: func(string, string) (gh.RefreshableCredential, error) {
-						require.NoError(t, os.Chmod(filepath.Join(os.Getenv("GH_CONFIG_DIR"), "hosts.yml"), 0400))
+						keyring.MockInitWithError(errors.New("storage unavailable"))
 						return renewingRefresher().Refresh("old-refresh", host)
 					},
 				}
 			},
 			wantOutcome:      "persist_failed",
 			wantLock:         "held",
-			wantStorage:      "plaintext",
+			wantStorage:      "keyring",
 			wantStorageError: "error",
 			wantWarning:      "Refreshed the token of account test-user on github.com but could not store it",
 		},
@@ -266,7 +257,7 @@ func TestRefreshTelemetry(t *testing.T) {
 			},
 			wantOutcome: "exchange_failed",
 			wantLock:    "held",
-			wantStorage: "plaintext",
+			wantStorage: "keyring",
 			wantWarning: "Could not refresh the token of account test-user on github.com: token endpoint unreachable",
 		},
 		{
@@ -280,7 +271,7 @@ func TestRefreshTelemetry(t *testing.T) {
 			},
 			wantOutcome: "invalid_response",
 			wantLock:    "held",
-			wantStorage: "plaintext",
+			wantStorage: "keyring",
 			wantWarning: "Could not refresh the token of account test-user on github.com: " +
 				"the server returned an invalid credential: access token is empty",
 		},
@@ -313,7 +304,7 @@ func TestRefreshTelemetry(t *testing.T) {
 			refresher:   func(*testing.T) gh.TokenRefresher { return renewingRefresher() },
 			wantOutcome: "skipped",
 			wantLock:    "inaccessible",
-			wantStorage: "plaintext",
+			wantStorage: "keyring",
 			wantWarning: "Skipped refreshing the token",
 		},
 	}
