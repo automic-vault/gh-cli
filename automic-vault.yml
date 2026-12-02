@@ -5,6 +5,7 @@ replaces:
   brew:gh
 
 build: |
+  export MACOSX_DEPLOYMENT_TARGET=14.4
   make
   codesign --force --options runtime --timestamp \
     --sign "$CODESIGN_IDENTITY" \
