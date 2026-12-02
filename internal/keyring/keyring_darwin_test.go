@@ -3,6 +3,8 @@
 package keyring
 
 import (
+	"os/exec"
+	"path/filepath"
 	"testing"
 
 	"github.com/stretchr/testify/require"
@@ -19,10 +21,14 @@ func TestTokenRequestDetail(t *testing.T) {
 	require.Equal(t, "gh needs the GitHub token for github.com account monalisa", tokenRequestDetail("gh:github.com", "monalisa"))
 }
 
-func TestApprovalServiceSigningRequirementPinsTeamAndIdentifier(t *testing.T) {
-	require.Contains(t, approvalServiceSigningRequirement, `certificate leaf[subject.OU] = ZU76A67LGU`)
-	require.Contains(t, approvalServiceSigningRequirement, `identifier "com.automicvault"`)
-	require.NotContains(t, approvalServiceSigningRequirement, "menu-helper")
+func TestApprovalServiceRequirement(t *testing.T) {
+	binary := filepath.Join(t.TempDir(), "approval-requirement")
+	if output, err := exec.Command("cc", "-fblocks", "-I.", "testdata/approval_requirement.c", "-o", binary).CombinedOutput(); err != nil {
+		t.Fatalf("build requirement test: %v: %s", err, output)
+	}
+	if err := exec.Command(binary).Run(); err != nil {
+		t.Fatal(err)
+	}
 }
 
 func TestApprovalEventNotice(t *testing.T) {
