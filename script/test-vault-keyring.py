@@ -152,7 +152,7 @@ func TestVaultRequestMissingWorkingDirectory(t *testing.T) {
 with tempfile.TemporaryDirectory(prefix="gh-vault-test-") as directory:
     tmp = Path(directory)
     (tmp / "keyring.go").write_text(code)
-    (tmp / "keyring_test.go").write_text(tests.read_text().replace('"testing"', '"testing"\n"os"\n"strings"\n"path/filepath"\n"syscall"') + extra_tests)
+    (tmp / "keyring_test.go").write_text(tests.read_text().replace('"testing"', '"testing"\n"os"\n"strings"\n"syscall"') + extra_tests)
     (tmp / "overlay.json").write_text(json.dumps({"Replace": {
         str(source): str(tmp / "keyring.go"),
         str(tests): str(tmp / "keyring_test.go"),
