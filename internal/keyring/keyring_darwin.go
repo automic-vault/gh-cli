@@ -83,6 +83,11 @@ func av_approval_event(eventName *C.char) {
 }
 
 func set(service, user, secret string) error {
+	// The authenticated Vault read already checked connectivity. A synthetic save
+	// cannot establish permission to replace the real credential.
+	if service == WriteCheckService && user == WriteCheckUser {
+		return nil
+	}
 	key := vaultKey(service, user)
 	message := C.xpc_dictionary_create_empty()
 	if unsafe.Pointer(message) == nil {

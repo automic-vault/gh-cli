@@ -16,6 +16,11 @@ func TestVaultKey(t *testing.T) {
 	require.Equal(t, "GH_TOKEN_GHE_EXAMPLE_COM_OCTO_CAT", vaultKey("gh:ghe.example.com", "octo_cat"))
 }
 
+func TestWriteCheckDoesNotSaveToVault(t *testing.T) {
+	// This value cannot cross the XPC boundary. The probe must return before encoding it.
+	require.NoError(t, set(WriteCheckService, WriteCheckUser, "\x00"))
+}
+
 func TestTokenRequestDetail(t *testing.T) {
 	require.Equal(t, "gh needs the active GitHub token for github.com", tokenRequestDetail("gh:github.com", ""))
 	require.Equal(t, "gh needs the GitHub token for github.com account monalisa", tokenRequestDetail("gh:github.com", "monalisa"))
