@@ -60,7 +60,8 @@ func refreshLogError(err error) string {
 	if err == nil {
 		return ""
 	}
-	return err.Error()
+	// Provider and Vault errors can include credential material or account details.
+	return "failed"
 }
 
 // refreshLogFilePath returns the path of the refresh log, or an empty string when the log is disabled. The user turns

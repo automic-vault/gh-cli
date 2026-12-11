@@ -13,6 +13,12 @@ var mockProvider bool
 
 const keyringTimeout = 5 * time.Minute
 
+// WriteCheckService and WriteCheckUser identify the synthetic refresh write probe.
+const (
+	WriteCheckService = "gh:_write_check"
+	WriteCheckUser    = "gh"
+)
+
 type TimeoutError struct {
 	message string
 }

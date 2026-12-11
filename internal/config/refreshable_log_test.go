@@ -18,8 +18,8 @@ import (
 
 func failingRefresher() *ghmock.TokenRefresherMock {
 	return &ghmock.TokenRefresherMock{
-		RefreshFunc: func(string, string) (gh.RefreshableCredential, error) {
-			return gh.RefreshableCredential{}, errors.New("connection reset")
+		RefreshFunc: func(refreshToken, _ string) (gh.RefreshableCredential, error) {
+			return gh.RefreshableCredential{}, errors.New("exchange failed for " + refreshToken)
 		},
 	}
 }
@@ -81,7 +81,7 @@ func TestRefreshLogRecordsFailedRefresh(t *testing.T) {
 	require.Equal(t, "held", start.Lock)
 	require.NotNil(t, start.ExpiresIn)
 	require.Less(t, *start.ExpiresIn, int64(0))
-	require.Equal(t, "connection reset", entries[3].Error)
+	require.Equal(t, "failed", entries[3].Error)
 	require.Equal(t, "exchange_failed", entries[4].Outcome)
 
 	data, err := os.ReadFile(logPath)
@@ -103,7 +103,7 @@ func TestRefreshLogRecordsReloadFailure(t *testing.T) {
 	entries := readRefreshLog(t, logPath)
 	require.Equal(t, []string{"start", "end"}, refreshLogEvents(entries))
 	require.Equal(t, "reload_failed", entries[1].Outcome)
-	require.Equal(t, "could not reload configuration: reload failed", entries[1].Error)
+	require.Equal(t, "failed", entries[1].Error)
 }
 
 func TestRefreshLogPath(t *testing.T) {
